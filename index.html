@@ -1,0 +1,209 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+
+export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Manish Purohit — Video Editor" },
+      { name: "description", content: "Edits, reels and resume of Manish Purohit, video editor." },
+      { property: "og:title", content: "Manish Purohit — Video Editor" },
+      { property: "og:description", content: "Edits, reels and resume of Manish Purohit." },
+    ],
+  }),
+  component: Index,
+});
+
+// Add `video: "/path-or-url.mp4"` to an edit to have it play on hover/tap.
+type Edit = { title: string; kind: string; year: string; hue: number; length: string; video?: string };
+const EDITS: Edit[] = [
+  { title: "Neon Nights", kind: "Music Video", year: "2026", hue: 300, length: "3:42" },
+  { title: "Velocity", kind: "Sports Reel", year: "2026", hue: 275, length: "0:58" },
+  { title: "Afterglow", kind: "Fashion Film", year: "2025", hue: 320, length: "1:30" },
+  { title: "Static Hearts", kind: "Short Film", year: "2025", hue: 260, length: "8:12" },
+  { title: "Drip Season", kind: "Brand Ad", year: "2025", hue: 290, length: "0:30" },
+  { title: "Midnight Drive", kind: "Travel Edit", year: "2024", hue: 310, length: "2:05" },
+];
+const FILTERS = ["All", ...Array.from(new Set(EDITS.map((e) => e.kind)))];
+
+const EXPERIENCE = [
+  { role: "Lead Video Editor", place: "Freelance", time: "2024 — Now", text: "Music videos, brand ads and reels for artists and creators. Colour grading, sound design and motion." },
+  { role: "Video Editor", place: "Creative Studio", time: "2023 — 2024", text: "Cut short-form content for social campaigns reaching millions of views." },
+  { role: "Junior Editor", place: "Production House", time: "2022 — 2023", text: "Assembly cuts, subtitles and colour correction for documentaries." },
+];
+const SKILLS = ["Premiere Pro", "After Effects", "DaVinci Resolve", "Final Cut Pro", "Colour Grading", "Sound Design", "Motion Graphics", "Storytelling"];
+
+const WHATSAPP = { display: "+91 98929 38353", href: "https://wa.me/919892938353" };
+
+function WhatsAppIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+    </svg>
+  );
+}
+
+function EditCard({ e, active, onActivate, onDeactivate }: { e: Edit; active: boolean; onActivate: () => void; onDeactivate: () => void }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    const v = ref.current;
+    if (!e.video) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (active && !reduce) {
+      if (!loaded) { setLoaded(true); return; }
+      v?.play().catch(() => {});
+    } else v?.pause();
+  }, [active, loaded, e.video]);
+  return (
+    <article data-edit-card data-active={active} tabIndex={0}
+      onPointerEnter={(ev) => { if (ev.pointerType === "mouse") onActivate(); }}
+      onPointerLeave={(ev) => { if (ev.pointerType === "mouse") onDeactivate(); }}
+      onPointerDown={(ev) => { if (ev.pointerType !== "mouse") onActivate(); }}
+      onFocus={onActivate} onBlur={onDeactivate}
+      className="card-pop group overflow-hidden rounded-2xl border border-border bg-card outline-hidden">
+      <div className="relative aspect-video overflow-hidden"
+        style={{ background: `radial-gradient(circle at 30% 30%, oklch(0.65 0.25 ${e.hue}), oklch(0.2 0.1 ${e.hue}) 60%, oklch(0.1 0.02 ${e.hue}))` }}>
+        {e.video && loaded && (
+          <video ref={ref} src={e.video} muted loop playsInline preload="metadata"
+            onLoadedData={() => { if (active) ref.current?.play().catch(() => {}); }}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${active ? "opacity-100" : "opacity-0"}`} />
+        )}
+        <div className="absolute inset-0 grain opacity-40" />
+        <div className={`absolute inset-0 flex items-center justify-center transition-opacity ${active && e.video ? "opacity-0" : ""}`}>
+          <span className="play-pop flex h-14 w-14 items-center justify-center rounded-full bg-background/40 backdrop-blur-sm">
+            <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6 fill-foreground"><path d="M8 5v14l11-7z" /></svg>
+          </span>
+        </div>
+        <span className="absolute bottom-3 right-3 rounded bg-background/60 px-2 py-0.5 text-xs">{e.length}</span>
+      </div>
+      <div className="p-5">
+        <p className="text-xs uppercase tracking-widest text-primary">{e.kind} · {e.year}</p>
+        <h3 className="mt-1 font-display text-2xl">{e.title}</h3>
+      </div>
+    </article>
+  );
+}
+
+function Index() {
+  const [filter, setFilter] = useState("All");
+  useEffect(() => {
+    document.documentElement.classList.add("reveal-ready");
+    const up = document.querySelectorAll<HTMLElement>("main section > *, main section h2, main section h3, main section li, main section p");
+    const side = document.querySelectorAll<HTMLElement>("main section article, main section .flex-wrap > *");
+    up.forEach((el) => el.classList.add("reveal"));
+    side.forEach((el, i) => {
+      el.classList.add("reveal");
+      el.style.setProperty("--reveal-delay", `${(i % 4) * 80}ms`);
+    });
+    const els = new Set<HTMLElement>([...up, ...side]);
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting && e.intersectionRatio >= 0.15) e.target.classList.add("in");
+        else if (!e.isIntersecting) e.target.classList.remove("in"); // only once fully off-screen
+      });
+    }, { threshold: [0, 0.15] });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [filter]);
+
+  const shown = filter === "All" ? EDITS : EDITS.filter((e) => e.kind === filter);
+  const [active, setActive] = useState<string | null>(null);
+  useEffect(() => {
+    const off = (ev: PointerEvent) => { if (!(ev.target as Element).closest?.("[data-edit-card]")) setActive(null); };
+    document.addEventListener("pointerdown", off);
+    return () => document.removeEventListener("pointerdown", off);
+  }, []);
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
+      <div className="pointer-events-none fixed inset-0 glow-bg" aria-hidden />
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/60 backdrop-blur-md">
+        <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+          <a href="#top" className="font-display text-xl tracking-wide">MANISH<span className="text-primary">.</span></a>
+          <div className="flex gap-5 text-sm text-muted-foreground">
+            <a href="#edits" className="hover:text-primary transition-colors">Edits</a>
+            <a href="#resume" className="hover:text-primary transition-colors">Resume</a>
+            <a href="#contact" className="hover:text-primary transition-colors">Contact</a>
+          </div>
+        </nav>
+      </header>
+
+      <main id="top" className="relative z-10">
+        <section className="mx-auto flex min-h-[85vh] max-w-6xl flex-col justify-center px-6 py-24">
+          <p className="mb-6 text-sm uppercase tracking-[0.4em] text-primary">VIDEO EDITOR</p>
+          <h1 className="font-display text-6xl leading-[0.9] sm:text-8xl md:text-[9rem]">
+            Manish<br /><span className="text-gradient italic">Purohit</span>
+          </h1>
+          <p className="mt-8 max-w-xl text-lg text-muted-foreground">
+            I cut moments into feelings. Music videos, reels and films with rhythm, colour and a little bit of chaos.
+          </p>
+          <div className="mt-10 flex flex-wrap gap-4">
+            <a href="#edits" className="rounded-full border border-primary/50 px-7 py-3 font-medium transition-colors hover:bg-primary/10">Watch my edits</a>
+            <a href="#resume" className="rounded-full bg-primary px-7 py-3 font-medium text-primary-foreground shadow-glow transition-transform hover:scale-105">View resume</a>
+          </div>
+        </section>
+
+        <section id="edits" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-24">
+          <div className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <h2 className="font-display text-5xl font-bold sm:text-6xl">Selected <span className="text-gradient italic font-bold">edits</span></h2>
+            <div className="flex flex-wrap gap-2">
+              {FILTERS.map((f) => (
+                <button key={f} onClick={() => setFilter(f)}
+                  className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${filter === f ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:border-primary/60 hover:text-foreground"}`}>
+                  {f}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {shown.map((e) => (
+              <EditCard key={e.title} e={e} active={active === e.title}
+                onActivate={() => setActive(e.title)} onDeactivate={() => setActive((a) => (a === e.title ? null : a))} />
+            ))}
+          </div>
+        </section>
+
+        <section id="resume" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-24">
+          <h2 className="mb-12 font-display text-5xl sm:text-6xl">The <span className="text-gradient italic">resume</span></h2>
+          <div className="grid gap-12 md:grid-cols-[2fr_1fr]">
+            <ol className="relative border-l border-primary/30">
+              {EXPERIENCE.map((x) => (
+                <li key={x.role} className="mb-10 ml-6">
+                  <span className="absolute -left-[7px] mt-2 h-3 w-3 rounded-full bg-primary shadow-glow" />
+                  <p className="text-sm text-muted-foreground">{x.time}</p>
+                  <h3 className="mt-1 text-xl font-semibold">{x.role} <span className="text-primary">@ {x.place}</span></h3>
+                  <p className="mt-2 text-muted-foreground">{x.text}</p>
+                </li>
+              ))}
+            </ol>
+            <div>
+              <h3 className="mb-4 text-sm uppercase tracking-[0.3em] text-primary">Toolkit</h3>
+              <div className="flex flex-wrap gap-2">
+                {SKILLS.map((s) => <span key={s} className="rounded-full border border-border bg-card px-3 py-1 text-sm">{s}</span>)}
+              </div>
+              <button onClick={() => window.print()} className="mt-8 w-full rounded-full border border-primary/50 px-6 py-3 text-sm font-medium transition-colors hover:bg-primary/10">
+                Save resume as PDF
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section id="contact" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-32 text-center">
+          <h2 className="font-display text-5xl sm:text-7xl">Let's make something <span className="text-gradient italic">amazing</span>.</h2>
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+            <a href={WHATSAPP.href} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-3 rounded-full bg-primary px-8 py-4 text-lg font-medium text-primary-foreground shadow-glow transition-transform hover:scale-105">
+              <WhatsAppIcon className="h-5 w-5" />
+              {WHATSAPP.display}
+            </a>
+            <a href="mailto:hello@manishpurohit.com"
+              className="inline-flex items-center gap-3 rounded-full border border-primary/50 px-8 py-4 text-lg font-medium transition-colors hover:bg-primary/10">
+              hello@manishpurohit.com
+            </a>
+          </div>
+        </section>
+      </main>
+      <footer className="relative z-10 border-t border-border py-8 text-center text-sm text-muted-foreground">© 2026 Manish Purohit</footer>
+    </div>
+  );
+}
